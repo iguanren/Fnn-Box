@@ -859,6 +859,7 @@ body {
 }
 .act-desc { max-width: 100%; }
 .act-warn {
+    text-align: center;
     font-size: 0.78rem;
     color: var(--text-primary);
     background: rgba(255, 152, 0, 0.12);
