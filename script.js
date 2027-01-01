@@ -718,6 +718,7 @@ window.showToast = function(msg, dur) {
     // ===== 音频加载缓存 =====
     var ctx = null;
     var cache = {};
+    var inflight = {};
 
     function getCtx() {
         if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -725,33 +726,47 @@ window.showToast = function(msg, dur) {
         return ctx;
     }
 
-    function loadBuffers(urls) {
-        var c = getCtx();
-        var missing = urls.filter(function(u) { return !cache[u]; });
-        return Promise.all(missing.map(function(u) {
-            return fetch(u).then(function(r) { return r.arrayBuffer(); })
+    function fetchDecode(u, c) {
+        if (cache[u]) return Promise.resolve(cache[u]);
+        if (!inflight[u]) {
+            inflight[u] = fetch(u).then(function(r) { return r.arrayBuffer(); })
                 .then(function(buf) { return c.decodeAudioData(buf); })
-                .then(function(ab) { cache[u] = ab; });
-        }));
+                .then(function(ab) { cache[u] = ab; delete inflight[u]; return ab; })
+                .catch(function(e) { delete inflight[u]; throw e; });
+        }
+        return inflight[u];
     }
 
-    // ===== 预载加速：页面加载后立即预取并解码全部音素（约71KB），点击播放零等待 =====
-    (function() {
+    function loadBuffers(urls) {
+        var c = getCtx();
+        return Promise.all(urls.map(function(u) { return fetchDecode(u, c); }));
+    }
+
+    // ===== 预载加速：不抢首屏，首次交互或页面空闲后再预取并解码全部音素（约71KB） =====
+    var preloadStarted = false;
+    function preloadAllAudio() {
+        if (preloadStarted) return;
+        preloadStarted = true;
         try {
-            var c = new (window.AudioContext || window.webkitAudioContext)();
-            ctx = c;   // 复用：点击播放时只需 resume，无需再建
+            var c = getCtx();
             var urls = BEGIN.slice();
             for (var i = 0; i <= 9; i++) urls.push(ASSET_BASE + 'tts_' + i + '.mp3');
             ['dot', 'ten', 'hundred', 'thousand', 'ten_thousand', 'ten_million']
                 .forEach(function(n) { urls.push(ASSET_BASE + 'tts_' + n + '.mp3'); });
             urls.push.apply(urls, END);
             urls.forEach(function(u) {
-                fetch(u).then(function(r) { return r.arrayBuffer(); })
-                    .then(function(buf) { return c.decodeAudioData(buf); })
-                    .then(function(ab) { cache[u] = ab; })
-                    .catch(function() {});   // 失败不影响，点击时仍有懒加载兜底
+                fetchDecode(u, c).catch(function() {});   // 失败不影响，点击时仍有懒加载兜底
             });
         } catch (e) { /* 忽略：点击播放时走 getCtx + 懒加载 */ }
+    }
+    (function() {
+        var trigger = function() { preloadAllAudio(); };
+        document.addEventListener('pointerdown', trigger, { once: true, passive: true });
+        document.addEventListener('keydown', trigger, { once: true });
+        var idle = window.requestIdleCallback
+            ? function(fn) { window.requestIdleCallback(fn, { timeout: 5000 }); }
+            : function(fn) { setTimeout(fn, 2500); };
+        idle(function() { setTimeout(preloadAllAudio, 1200); });
     })();
 
     // ===== 播放 =====
