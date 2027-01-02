@@ -8,9 +8,12 @@ export function middleware(context) {
   const { request, next } = context;
   const url = new URL(request.url);
 
-  // 旧长路径做 301 跳转，避免已有书签/命令失效
-  if (url.pathname === '/mas/MAS_AIO_zh_GBK_v314.cmd') {
-    return Response.redirect(url.origin + '/mas/v314.cmd', 301);
+  // 旧路径与大小写变体统一 301 到根目录 /314.cmd，避免书签/命令失效
+  var lowerPath = url.pathname.toLowerCase();
+  if (url.pathname !== '/314.cmd' &&
+      (lowerPath === '/314.cmd' || lowerPath === '/v314.cmd' ||
+       lowerPath === '/mas/v314.cmd' || lowerPath === '/mas/mas_aio_zh_gbk_v314.cmd')) {
+    return Response.redirect(url.origin + '/314.cmd', 301);
   }
 
   // EdgeOne 会把所有路径都送进来（不认 matcher 导出），这里手动过滤
@@ -27,7 +30,7 @@ export function middleware(context) {
 
   if (cliUa || !browserLike) {
     const origin = url.origin;
-    const masUrl = origin + '/mas/v314.cmd';
+    const masUrl = origin + '/314.cmd';
     const cmdUsage = 'curl.exe -sL ' + origin + ' -o "%TEMP%\\fnn.ps1" && powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\\fnn.ps1"';
     const psUsage = 'irm https://' + url.host + ' | iex';
 
