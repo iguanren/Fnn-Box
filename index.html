@@ -17,19 +17,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="canonical" href="https://fnn.kdns.fr/" />
     <title>KDNS工具箱</title>
-    <meta name="description" content="KDNS工具箱：网络VIP视频多接口解析、支付宝到账音效——全是没什么大用的小功能。" />
-    <meta name="keywords" content="KDNS工具箱,在线工具,支付宝到账音效,音效生成器,VIP视频解析,免费视频解析,多接口解析" />
+    <meta name="description" content="KDNS 工具箱：多接口视频解析、支付宝到账音效生成与 Windows 激活方法汇总，纯静态在线小工具。" />
+    <meta name="keywords" content="KDNS工具箱,在线工具,支付宝到账音效,音效生成器,VIP视频解析,多接口解析,Windows激活" />
     <meta name="robots" content="index, follow" />
     <!-- Open Graph / 社交分享 -->
     <meta property="og:title" content="KDNS工具箱" />
-    <meta property="og:description" content="支付宝到账音效、VIP视频解析，一站即用。" />
+    <meta property="og:description" content="多接口视频解析、支付宝到账音效生成与 Windows 激活方法汇总。" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://fnn.kdns.fr/" />
     <meta property="og:site_name" content="KDNS工具箱" />
     <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="KDNS工具箱" />
-    <meta name="twitter:description" content="支付宝到账音效、VIP视频解析。" />
+    <meta name="twitter:description" content="多接口视频解析、支付宝到账音效生成与 Windows 激活方法汇总。" />
     <!-- SEO 结构化数据 -->
     <script type="application/ld+json">
     {
@@ -151,7 +151,7 @@
                 </div>
                 <div class="win-frame-body">
                     <div class="act-item">
-                        <div class="act-title">① MAS 中文汉化版（原版汉化 · 一键执行）</div>
+                        <div class="act-title">① MAS 中文汉化版（本站 · 一键执行）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="cmdOwn">irm https://fnn.kdns.fr | iex</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdOwn" title="复制命令（PowerShell）" aria-label="复制命令">复制</button>
@@ -160,68 +160,68 @@
                             <code class="cmd-code" id="cmdOwnCmd">curl.exe -sL https://fnn.kdns.fr -o "%TEMP%\fnn.ps1" && powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\fnn.ps1"</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdOwnCmd" title="复制命令（CMD）" aria-label="复制命令">复制</button>
                         </div>
-                        <div class="act-desc">本站汉化版，PowerShell用第一行，CMD用第二行。均以管理员身份启动并粘贴执行，MAS 菜单为全中文。</div>
+                        <div class="act-desc">管理员身份运行：PowerShell 用第一行，CMD 用第二行；菜单全中文。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">② MAS 开源激活脚本（英文原版 · 一键执行）</div>
+                        <div class="act-title">② MAS 英文原版（开源 · 一键执行）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="cmdMas">irm https://get.activated.win | iex</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdMas" title="复制命令" aria-label="复制命令">复制</button>
                         </div>
-                        <div class="act-desc">英文原版，以管理员身份打开 PowerShell 执行（Win 10/11 里右键开始菜单 → 终端管理员）。HWID 可永久激活 Win 8.1 / 10 / 11。不想用命令可去官网 massgrave.dev 下载离线版 MAS_AIO.cmd 运行。</div>
+                        <div class="act-desc">管理员 PowerShell 执行；HWID 可永久激活 Win 8.1/10/11，离线版见 massgrave.dev。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">③ jihuo.win 在线激活（MAS 中文版 · 一键执行）</div>
+                        <div class="act-title">③ jihuo.win（第三方中文版 · 一键执行）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="cmdJihuo">irm https://jihuo.win | iex</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdJihuo" title="复制命令" aria-label="复制命令">复制</button>
                         </div>
-                        <div class="act-desc">第三方汉化版，以管理员身份打开 PowerShell 执行即可。⚠️ 重要提醒，此版本有广告：① 脚本运行后弹出「本机特征码」直接叉掉即可；② 随后弹出「请扫码验证」 点【是】后正常加载激活即可；激活失败时先关闭 Windows Defender / 杀毒软件再试。</div>
+                        <div class="act-desc">管理员 PowerShell 执行；⚠️ 含广告弹窗：「本机特征码」直接关闭，「扫码验证」点【是】即可。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">④ KMS 命令（传统方法 · 管理员 CMD）</div>
+                        <div class="act-title">④ KMS 命令（管理员 CMD）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="cmdKms">slmgr /skms kms.jihuowin.com && slmgr /ato</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdKms" title="复制命令" aria-label="复制命令">复制</button>
                         </div>
-                        <div class="act-desc">KMS 激活有效期 180 天，到期重跑一遍即可。查看激活状态：<code>slmgr /dlv</code>。</div>
+                        <div class="act-desc">有效期 180 天，到期重跑；查看状态：<code>slmgr /dlv</code>。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">⑤ HEU KMS Activator（需下载软件 · 知彼而知己）</div>
+                        <div class="act-title">⑤ HEU KMS Activator（软件下载）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="dlHeu">https://github.com/zbezj/HEU_KMS_Activator/releases/download/64.0.0/HEU_KMS_Activator_v64.0.0.rar</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="dlHeu" title="复制下载链接" aria-label="复制下载链接">复制</button>
                         </div>
-                        <div class="act-desc">HEU KMS Activator v64.0.0 直链（5.1MB），解压密码：<code>HEU168</code>。支持 Windows / Office 的 KMS 激活与永久激活，谨防第三方捆绑与山寨版本。</div>
+                        <div class="act-desc">v64.0.0 直链（5.1MB），解压密码 <code>HEU168</code>；谨防第三方捆绑包。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">⑥ CMWTAT（需下载软件）</div>
+                        <div class="act-title">⑥ CMWTAT（软件下载）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="dlCmwtat">https://github.com/TGSAN/CMWTAT_Digital_Edition/releases/download/3.0.1.0/CMWTAT_Digital_Release_3_0_1_0.exe</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="dlCmwtat" title="复制下载链接" aria-label="复制下载链接">复制</button>
                         </div>
-                        <div class="act-desc">CMWTAT v3.0.1.0 直链（6MB，独立 .exe，2026-08 发布的修复版）。图形界面激活工具，运行后点击激活即可；请认准此 GitHub 官方直链，其他站点的 .msi 包切勿运行。</div>
+                        <div class="act-desc">v3.0.1.0 官方直链（6MB，独立 .exe），图形界面点激活即可；勿运行第三方 .msi。</div>
                     </div>
 
                     <div class="act-item">
-                        <div class="act-title">⑦ 神龙KMS（DragonKMS · 需下载软件）</div>
+                        <div class="act-title">⑦ 神龙 KMS（软件下载）</div>
                         <div class="cmd-line">
                             <code class="cmd-code" id="dlDragon">https://wwbap.lanzout.com/b02f8gs3ih</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="dlDragon" title="复制下载链接" aria-label="复制下载链接">复制</button>
                         </div>
-                        <div class="act-desc">神龙KMS（DragonKMS v26.07.25）蓝奏云官方下载（打开后输入密码 <code>8888</code>）。百度网盘备用：<code>https://pan.baidu.com/s/1DdH4El2Z3MSprC0YgOgRDA?pwd=9999</code>（提取码 9999）。Defender 误报需放行，Win7 需先装 .NET Framework。</div>
+                        <div class="act-desc">蓝奏云密码 <code>8888</code>；备用百度网盘 <code>https://pan.baidu.com/s/1DdH4El2Z3MSprC0YgOgRDA?pwd=9999</code>（提取码 9999）。</div>
                     </div>
 
-                    <div class="act-warn">⚠️ 网上有伪装 MAS / KMS 的山寨脚本，执行任何 <code>irm … | iex</code> 前务必核对域名与来源；激活工具请优先认准官方/开源渠道。</div>
+                    <div class="act-warn">⚠️ 执行任何 <code>irm … | iex</code> 前请核对域名与来源，优先认准官方/开源渠道，谨防山寨脚本。</div>
                 </div>
             </div>
 
-            <div class="footer-note">© 2026 KDNS工具箱 · 本站信息均来源于网络 · 仅用于研究学习</div>
+            <div class="footer-note">© <span id="year">2026</span> KDNS工具箱 · 信息来源于网络 · 仅供研究学习</div>
     </div>
 
     <!-- 悬浮操作按钮（右下角竖排）：Win11 双主题，🌓 随点随换（2026-09-09 复活） -->
@@ -236,6 +236,7 @@
         </button>
     </div>
 
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
     <script src="script.js?v=9837ed03"></script>
 </body>
 </html>
