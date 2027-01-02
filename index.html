@@ -3,8 +3,19 @@
 <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="favicon.svg?v=1b9efff6" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=3efba0e8" />
+    <!-- 主题尽早生效：避免深色模式下每次加载先白后黑；未手动选择时跟随系统 -->
+    <script>
+    (function () {
+        try {
+            var m = localStorage.getItem('wallpaper_theme');
+            if (!m) m = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            if (m === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+    })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=266c970d" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://fnn.kdns.fr/" />
     <title>KDNS工具箱</title>
     <meta name="description" content="KDNS工具箱：网络VIP视频多接口解析、支付宝到账音效——全是没什么大用的小功能。" />
     <meta name="keywords" content="KDNS工具箱,在线工具,支付宝到账音效,音效生成器,VIP视频解析,免费视频解析,多接口解析" />
@@ -13,6 +24,9 @@
     <meta property="og:title" content="KDNS工具箱" />
     <meta property="og:description" content="支付宝到账音效、VIP视频解析，一站即用。" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fnn.kdns.fr/" />
+    <meta property="og:site_name" content="KDNS工具箱" />
+    <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="KDNS工具箱" />
     <meta name="twitter:description" content="支付宝到账音效、VIP视频解析。" />
@@ -98,10 +112,6 @@
                     </div><!-- /vd-side -->
                     </div><!-- /vd-layout -->
 
-                    <div class="ftp-log">
-                        <div class="ftp-log-bar">操作日志</div>
-                        <div class="ftp-log-body" data-log="video"></div>
-                    </div>
                 </div>
             </div>
 
@@ -129,10 +139,6 @@
                         </div>
                     </div>
 
-                    <div class="ftp-log">
-                        <div class="ftp-log-bar">操作日志</div>
-                        <div class="ftp-log-body" data-log="receipt"></div>
-                    </div>
                 </div>
             </div>
 
@@ -169,7 +175,7 @@
                     <div class="act-item">
                         <div class="act-title">③ jihuo.win 在线激活（MAS 中文版 · 一键执行）</div>
                         <div class="cmd-line">
-                            <code class="cmd-code" id="cmdJihuo">irm jihuo.win | iex</code>
+                            <code class="cmd-code" id="cmdJihuo">irm https://jihuo.win | iex</code>
                             <button type="button" class="api-copy-btn act-copy" data-copy="cmdJihuo" title="复制命令" aria-label="复制命令">复制</button>
                         </div>
                         <div class="act-desc">第三方汉化版，以管理员身份打开 PowerShell 执行即可。⚠️ 重要提醒，此版本有广告：① 脚本运行后弹出「本机特征码」直接叉掉即可；② 随后弹出「请扫码验证」 点【是】后正常加载激活即可；激活失败时先关闭 Windows Defender / 杀毒软件再试。</div>
@@ -230,7 +236,7 @@
         </button>
     </div>
 
-    <script src="script.js?v=1d2f61fc"></script>
+    <script src="script.js?v=9837ed03"></script>
 </body>
 </html>
 

@@ -461,7 +461,7 @@ body {
     border-color: var(--accent);
 }
 .float-btn:active { transform: scale(0.95); }
-body.dark .float-btn {
+html.dark .float-btn {
     background: var(--card-bg);
     border-color: var(--border);
 }
@@ -580,6 +580,13 @@ html { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, .42) rgba(128
 
 /* 动画总闸：URL 带 ?calm=1 时全站动画熄火（配合 script.js 顶部开关，
    用于抖动问题的 A/B 二分定位：calm 版不抖=凶手在某动画，仍抖=环境因素） */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
 html.no-motion *, html.no-motion *::before, html.no-motion *::after {
     animation: none !important;
     transition: none !important;
@@ -639,40 +646,13 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 .sub-window.collapsed .win-titlebar { background: var(--ctrl-hover); border-radius: 6px; }
 .sub-window.collapsed .win-tb-text { color: var(--text-secondary); }
 
-/* ---- 19. 日志行样式（2026-09-04：提示改道进日志） ---- */
-.ftp-log-line { color: #113c11; }
-.ftp-log-line .ftp-log-time { color: #8a8a8a; margin-right: 4px; }
-.ftp-log-line a {
-    color: #0000c0;
-    text-decoration: underline;
-    word-break: break-all;
-}
-.ftp-log-line a:hover { color: #1084d0; }
-.ftp-log-line a:visited { color: #551a8b; }
-
 /* ---- 20. 主窗壳退役（2026-09-04）：三窗格直坐桌面，状态栏独立成条 ---- */
 .app-container { background: none; }
 .footer-note { box-shadow: none; background: transparent; }
 
-/* ---- 21. 日志内复制链接样式（2026-09-04） ---- */
-.ftp-log-line .ftp-copy-link {
-    color: #0000c0;
-    text-decoration: underline;
-    word-break: break-all;
-    cursor: default;
-}
-.ftp-log-line .ftp-copy-link:hover { color: #1084d0; background: rgba(91,127,255,.12); }
-.ftp-log-line .ftp-open-link {
-    color: #555;
-    font-size: 11px;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.ftp-log-line .ftp-open-link:hover { color: var(--accent); text-decoration: underline; }
-
 /* ============================================================
    🪟 Win11 Fluent 双主题换肤（2026-09-09 老大拍板方案3：浅/深随切）
-   设计令牌：:root=浅色为默认，body.dark=深色；浮起投影+大圆角+细描边
+   设计令牌：:root=浅色为默认，html.dark=深色；浮起投影+大圆角+细描边
    ============================================================ */
 
 /* ---- 22. 双主题设计令牌 ---- */
@@ -698,7 +678,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
     --titlebar-hover: #e9e9e9;
     --btn-close-hover: #c42b1c;
 }
-body.dark {
+html.dark {
     --bg: #202020;
     --card-bg: #2b2b2b;
     --text-primary: #ffffff;
@@ -878,23 +858,6 @@ body {
     overflow-wrap: anywhere;
 }
 
-/* 日志屏：浅色 Fluent 卡 */
-.ftp-log { background: var(--log-bg); border-radius: 6px; border: 1px solid var(--border); overflow: hidden; margin-top: 12px; }  /* margin-top 与上方功能内容拉开，不再贴在一起 */
-.ftp-log-bar {
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 11px;
-    padding: 5px 8px;
-    border-bottom: 1px solid var(--border);
-    box-shadow: none;
-}
-.ftp-log-body { background: transparent; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.55; max-height: 100px; overflow-y: auto; overscroll-behavior: contain; }
-.ftp-log-line { color: var(--text-secondary); }   /* 覆盖旧版硬编码深绿 #113c11，让提示文字跟随浅/深主题 */
-.ftp-log-line .ftp-log-time { color: var(--text-muted); }
-.ftp-log-line .ftp-copy-link { color: var(--accent); }
-.ftp-log-line .ftp-copy-link:hover { background: var(--accent-light); }
-.ftp-log-line a:visited { color: var(--accent); opacity: 0.75; }
-
 /* 状态栏 */
 .footer-note {
     background: transparent;
@@ -973,7 +936,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.4) transpar
     --wall: linear-gradient(180deg, #f7f9fd 0%, #eff3fa 100%);
     --titlebar-hover: rgba(61, 126, 255, 0.06);
 }
-body.dark {
+html.dark {
     --bg: #0e1016;
     --card-bg: #171a22;
     --text-primary: #eceff5;
@@ -1033,8 +996,7 @@ body {
 .api-dropdown-menu,
 .cmd-line,
 .act-item,
-.act-warn,
-.ftp-log {
+.act-warn {
     border-radius: var(--radius-ctrl);
 }
 .btn { box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
@@ -1044,8 +1006,6 @@ body {
 .act-item { background: var(--ctrl-bg); border-color: var(--border); }
 .act-warn { background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.35); }
 .health-indicator { background: var(--accent-light); }
-.ftp-log { margin-top: 14px; }
-.ftp-log-bar { font-weight: 600; letter-spacing: 0.3px; }
 
 /* —— 7. 悬浮按钮 —— */
 .float-btn { border-radius: 50%; }
@@ -1093,10 +1053,7 @@ body {
     .input-clear-btn:hover,
     .act-copy:hover,
     .win-frame.sub-window:hover,
-    .win-titlebar:hover,
-    .ftp-log-line a:hover,
-    .ftp-log-line .ftp-copy-link:hover,
-    .ftp-log-line .ftp-open-link:hover {
+    .win-titlebar:hover {
         transform: none;   /* 消除 hover 抬起;transform:none 不劫持 fixed 下拉框定位 */
         box-shadow: none;
         border-color: var(--border);

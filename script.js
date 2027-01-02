@@ -1,3 +1,7 @@
+// ===== localStorage 安全读写（隐私模式 / 配额满时不中断功能）=====
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
 // ===== 全局 showToast（供所有 IIFE 使用）=====
 (function() {
     // ===== 动画总闸：?calm=1 一键全站熄火（抖动二分定位用，2026-08-27） =====
@@ -31,7 +35,6 @@ window.showToast = function(msg, dur) {
     var parseBtn      = document.getElementById('parseBtn');
     var pasteBtn      = document.getElementById('pasteBtn');
     var clearInputBtn = document.getElementById('clearInputBtn');
-    var toastContainer= document.getElementById('toastContainer');
     var healthBarFill = document.getElementById('healthBarFill');
     var healthScoreText = document.getElementById('healthScoreText');
 
@@ -105,7 +108,7 @@ window.showToast = function(msg, dur) {
     function loadHealthCache() {
         if (_healthCache !== null) return _healthCache;
         try {
-            _healthCache = JSON.parse(localStorage.getItem(STORAGE_KEY_HEALTH)) || {};
+            _healthCache = JSON.parse(safeGet(STORAGE_KEY_HEALTH)) || {};
         } catch(e) {
             _healthCache = {};
         }
@@ -125,7 +128,7 @@ window.showToast = function(msg, dur) {
     function flushHealthData() {
         if (_healthCache && _healthDirty) {
             try {
-                localStorage.setItem(STORAGE_KEY_HEALTH, JSON.stringify(_healthCache));
+                safeSet(STORAGE_KEY_HEALTH, JSON.stringify(_healthCache));
             } catch(e) {}
             _healthDirty = false;
         }
@@ -211,25 +214,6 @@ window.showToast = function(msg, dur) {
         clearInputBtn.classList.toggle('visible', videoUrlInput.value.trim().length > 0);
     }
 
-    // [Toast：严谨的最大数量控制]
-    function __legacyToastUnused_video(msg, dur) {
-        dur = dur || 2200;
-        var t = document.createElement('div');
-        t.className = 'toast';
-        t.textContent = msg;
-        toastContainer.appendChild(t);
-
-        var timer = setTimeout(function() {
-            if (t.parentNode) t.remove();
-            timer = null;
-        }, dur + 450);
-
-        while (toastContainer.children.length > 3) {
-            var oldest = toastContainer.children[0];
-            if (oldest) oldest.remove();
-        }
-    }
-
     // [smartRepair：只对纯域名补 www.]
     function smartRepair(url) {
         var u = url.trim();
@@ -298,8 +282,8 @@ window.showToast = function(msg, dur) {
             return;
         }
 
-        localStorage.setItem(STORAGE_KEY_URL, finalUrl);
-        localStorage.setItem(STORAGE_KEY_API, apiSelect.value);
+        safeSet(STORAGE_KEY_URL, finalUrl);
+        safeSet(STORAGE_KEY_API, apiSelect.value);
         setParsingState(true);
 
         if (apiSelect.value === 'auto') {
@@ -368,7 +352,7 @@ window.showToast = function(msg, dur) {
 
     // 初始化
     function init() {
-        var savedApi = localStorage.getItem(STORAGE_KEY_API);
+        var savedApi = safeGet(STORAGE_KEY_API);
         if (savedApi) {
             var exists = false;
             for (var j = 0; j < apiSelect.options.length; j++) {
@@ -383,10 +367,18 @@ window.showToast = function(msg, dur) {
                 apiSelect.value = 'auto';
             }
         }
-        var savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+        var savedUrl = safeGet(STORAGE_KEY_URL);
         if (savedUrl) { videoUrlInput.value = savedUrl; updateClearBtnVisibility(); }
 
         refreshCurrentHealthUI();
+        /* 不再在页面加载时串行探测 3 个外部接口（最多 15 秒、暴露访客 IP）；
+           仅在用户展开视频窗格或操作视频功能时按需预热 */
+    }
+
+    var preProbeStarted = false;
+    function warmUpProbe() {
+        if (preProbeStarted) return;
+        preProbeStarted = true;
         preProbeAll();
     }
 
@@ -410,13 +402,14 @@ window.showToast = function(msg, dur) {
     }
 
     // 事件绑定
-    parseBtn.addEventListener('click', parseVideo);
-    pasteBtn.addEventListener('click', pasteFromClipboard);
+    parseBtn.addEventListener('click', function() { warmUpProbe(); parseVideo(); });
+    pasteBtn.addEventListener('click', function() { warmUpProbe(); pasteFromClipboard(); });
+    videoUrlInput.addEventListener('focus', warmUpProbe, { once: true });
     clearInputBtn.addEventListener('click', clearInput);
 
     apiSelect.addEventListener('change', function() {
         var val = apiSelect.value;
-        localStorage.setItem(STORAGE_KEY_API, val);
+        safeSet(STORAGE_KEY_API, val);
         refreshCurrentHealthUI();
     });
 
@@ -449,6 +442,7 @@ window.showToast = function(msg, dur) {
 
     apiDropdownTrigger.addEventListener('click', function(e) {
         e.stopPropagation();
+        warmUpProbe();
         // 点击下拉框任意位置即可展开/收起(不再限定箭头热区)
         var isOpen = apiDropdown.classList.contains('open');
         var next = !isOpen;
@@ -463,6 +457,33 @@ window.showToast = function(msg, dur) {
             requestAnimationFrame(function() { positionApiDropdownMenu(); });
         }
     });
+
+    // 键盘可达：Enter/空格/↓ 打开，菜单内 ↑↓ 移动、Enter 选择、Esc 关闭
+    apiDropdownTrigger.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            apiDropdownTrigger.click();
+        }
+    });
+    apiDropdownMenu.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            apiDropdownTrigger.focus();
+            apiDropdownTrigger.click();
+            return;
+        }
+        var options = Array.prototype.slice.call(apiDropdownMenu.querySelectorAll('.api-option'));
+        var cur = options.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            var next = e.key === 'ArrowDown' ? (cur + 1) % options.length : (cur - 1 + options.length) % options.length;
+            if (options[next]) options[next].focus();
+        } else if (e.key === 'Enter' && cur !== -1) {
+            e.preventDefault();
+            options[cur].click();
+        }
+    });
+    apiDropdownMenu.querySelectorAll('.api-option').forEach(function(li) { li.setAttribute('tabindex', '-1'); });
 
     // 菜单 fixed 定位于视口坐标：脱离窗格 overflow:hidden 裁剪，按内容实际高度完整展开
     function positionApiDropdownMenu() {
@@ -534,30 +555,17 @@ window.showToast = function(msg, dur) {
     window.addEventListener('resize', closeApiDropdown);
 
     function copyApiUrl(text) {
-        function ok() { __panelToast('video', '✅ 已复制接口链接'); }
-        function fail() { __panelToast('video', '❌ 复制失败，请手动复制'); }
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(ok, function() { fallbackCopy(text, ok, fail); });
-        } else {
-            fallbackCopy(text, ok, fail);
-        }
-    }
-    function fallbackCopy(text, ok, fail) {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); ok(); }
-        catch (e) { fail(); }
-        document.body.removeChild(ta);
+        window.__copyToClipboard(text, function() {
+            __panelToast('video', '✅ 已复制接口链接');
+        }, function() {
+            __panelToast('video', '❌ 复制失败，请手动复制');
+        });
     }
 
     updateDropdownLabel();
 
     window.vipParser = {
-        parse: parseVideo, paste: pasteFromClipboard, clear: clearInput,
+        parse: parseVideo, paste: pasteFromClipboard, clear: clearInput, warmUp: warmUpProbe,
         getCurrentApi: function() { return apiSelect.value === 'auto' ? getBestApiByHealth() : apiSelect.value; },
         setVideoUrl: function(url) { videoUrlInput.value = url; updateClearBtnVisibility(); },
         getVideoUrl: function() { return videoUrlInput.value.trim(); },
@@ -566,7 +574,7 @@ window.showToast = function(msg, dur) {
                 if (apiSelect.options[k].value === apiUrl) {
                     apiSelect.selectedIndex = k;
                     updateDropdownLabel();
-                    localStorage.setItem(STORAGE_KEY_API, apiUrl);
+                    safeSet(STORAGE_KEY_API, apiUrl);
                     refreshCurrentHealthUI();
                     return true;
                 }
@@ -580,32 +588,31 @@ window.showToast = function(msg, dur) {
 
 (function() {
 
-    // ===== 浅/深双主题切换（Win11 Fluent 双主题，2026-09-09 解禁） =====
-    function applyTheme(mode) {
+    // ===== 浅/深双主题切换：class 挂在 <html> 上与 <head> 早期脚本一致，零闪烁 =====
+    function applyTheme(mode, persist) {
         var isDark = mode === 'dark';
-        document.body.classList.toggle('dark', isDark);
-        document.body.classList.toggle('light', !isDark);
-        localStorage.setItem('wallpaper_theme', mode);
+        document.documentElement.classList.toggle('dark', isDark);
+        if (persist) safeSet('wallpaper_theme', mode);
     }
 
     function initTheme() {
-        var saved = localStorage.getItem('wallpaper_theme');
-        if (saved) { applyTheme(saved); return; }
-        applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var saved = safeGet('wallpaper_theme');
+        if (saved) { applyTheme(saved, false); return; }
+        applyTheme(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', false);
     }
 
-    // 系统主题变化：未手动设置时跟随系统
+    // 系统主题变化：只在用户未手动选择时跟随系统（不再把系统结果误写成手动偏好）
     if (window.matchMedia) {
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
-            if (!localStorage.getItem('wallpaper_theme')) {
-                applyTheme(e.matches ? 'dark' : 'light');
+            if (!safeGet('wallpaper_theme')) {
+                applyTheme(e.matches ? 'dark' : 'light', false);
             }
         });
     }
 
-    // 🌓 主题切换（Win11 双主题，2026-09-09 复活）
-    themeToggle.addEventListener('click', function() {
-        applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+    // 🌓 主题切换：仅手动点击才记住偏好
+    document.getElementById('themeToggle').addEventListener('click', function() {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark', true);
     });
 
     // ===== 返回顶部 + 圆形滚动进度条 =====
@@ -613,20 +620,31 @@ window.showToast = function(msg, dur) {
     var progressRing = document.getElementById('progressRing');
     var RING_LEN = 2 * Math.PI * 16; // 半径16的周长 ≈ 100.53
 
-    function updateScrollProgress() {
+    var maxScroll = 0;
+    var ticking = false;
+    function measureScroll() {
+        maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+    function paintScroll() {
+        ticking = false;
         var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
-        var max = document.documentElement.scrollHeight - window.innerHeight;
-        var pct = max > 0 ? Math.min(scrollTop / max, 1) : 0;
+        var pct = maxScroll > 0 ? Math.min(scrollTop / maxScroll, 1) : 0;
         progressRing.style.strokeDashoffset = (RING_LEN * (1 - pct)).toFixed(2);
     }
+    function updateScrollProgress() {
+        if (!ticking) { ticking = true; requestAnimationFrame(paintScroll); }
+    }
+    function refreshScroll() { measureScroll(); updateScrollProgress(); }
 
     backToTop.addEventListener('click', function() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     window.addEventListener('scroll', updateScrollProgress, { passive: true });
-    window.addEventListener('resize', updateScrollProgress);
-    updateScrollProgress();
+    window.addEventListener('resize', refreshScroll);
+    window.addEventListener('load', refreshScroll);
+    if ('ResizeObserver' in window) new ResizeObserver(refreshScroll).observe(document.body);
+    refreshScroll();
 
     initTheme();
 })();
@@ -742,7 +760,7 @@ window.showToast = function(msg, dur) {
         return Promise.all(urls.map(function(u) { return fetchDecode(u, c); }));
     }
 
-    // ===== 预载加速：不抢首屏，首次交互或页面空闲后再预取并解码全部音素（约71KB） =====
+    // ===== 预载加速：仅在用户真正使用到账音效时才预取并解码全部音素（约71KB） =====
     var preloadStarted = false;
     function preloadAllAudio() {
         if (preloadStarted) return;
@@ -759,15 +777,8 @@ window.showToast = function(msg, dur) {
             });
         } catch (e) { /* 忽略：点击播放时走 getCtx + 懒加载 */ }
     }
-    (function() {
-        var trigger = function() { preloadAllAudio(); };
-        document.addEventListener('pointerdown', trigger, { once: true, passive: true });
-        document.addEventListener('keydown', trigger, { once: true });
-        var idle = window.requestIdleCallback
-            ? function(fn) { window.requestIdleCallback(fn, { timeout: 5000 }); }
-            : function(fn) { setTimeout(fn, 2500); };
-        idle(function() { setTimeout(preloadAllAudio, 1200); });
-    })();
+    amountInput.addEventListener('focus', preloadAllAudio, { once: true });
+    amountInput.addEventListener('input', preloadAllAudio, { once: true });
 
     // ===== 播放 =====
     var _activeSources = [];   // 当前在播的音源，新播放前先停掉旧的，杜绝重叠
@@ -817,9 +828,9 @@ window.showToast = function(msg, dur) {
                 function next() {
                     if (i >= urls.length) { resolve(total * 1000); return; }
                     var a = new Audio(urls[i]);
+                    a.onended = function() { i++; next(); };
                     a.play().then(function() {
                         total += 0.4;
-                        a.onended = function() { i++; next(); };
                     }).catch(function(e) { reject(e); });
                 }
                 next();
@@ -880,16 +891,6 @@ window.showToast = function(msg, dur) {
     }
 
     // ===== UI =====
-    function __legacyToastUnused_receipt(msg) {
-        var tc = document.getElementById('toastContainer');
-        var el = document.createElement('div');
-        el.className = 'toast';
-        el.textContent = msg;
-        tc.appendChild(el);
-        setTimeout(function() { if (el.parentNode) el.remove(); }, 2650);
-        while (tc.children.length > 3) tc.children[0].remove();
-    }
-
     function parseAmount() {
         var v = parseFloat(amountInput.value);
         if (isNaN(v) || v <= 0 || v > 999999999999.99) {
@@ -985,7 +986,8 @@ window.showToast = function(msg, dur) {
     window.receiptGen = {
         play: playMoney,
         download: downloadMoney,
-        parse: parseAmount
+        parse: parseAmount,
+        warmUp: preloadAllAudio
     };
 })();
 
@@ -1024,6 +1026,11 @@ window.showToast = function(msg, dur) {
                 e.stopPropagation();
                 el.classList.toggle('collapsed');
                 foldBtn.textContent = el.classList.contains('collapsed') ? '+ 点此展开' : '− 点此收起';
+                /* 展开对应窗格时才按需预热外部探测 / 音频素材 */
+                if (!el.classList.contains('collapsed')) {
+                    if (id === 'video' && window.vipParser) window.vipParser.warmUp();
+                    if (id === 'receipt' && window.receiptGen) window.receiptGen.warmUp();
+                }
             });
         }
     });
@@ -1042,76 +1049,29 @@ window.showToast = function(msg, dur) {
     var initId = parseHash();
     if (initId) scrollToSec(initId);
 })();
-// ===== 操作日志打字机：逐行推复古 FTP 报文 =====
-(function() {
-    'use strict';
-
-    // 打字机日志：窗格就绪时逐行推出提示
-    var LOG_POOL = {
-        video: [
-            '> 就绪：粘贴视频链接即可开始解析'
-        ],
-        receipt: [
-            '> 就绪：输入金额按下播放'
-        ],
-    };
-
-    // 页面加载后两块日志错峰自动播放
-    ['video', 'receipt'].forEach(function(id, idx) {
-        setTimeout(function() {
-            var body = document.querySelector('.ftp-log-body[data-log="' + id + '"]');
-            if (!body) return;
-            var lines = LOG_POOL[id] || [];
-            var i = 0;
-            (function typeNext() {
-                if (i >= lines.length) return;
-                var div = document.createElement('div');
-                div.textContent = lines[i];
-                body.appendChild(div);
-                body.scrollTop = body.scrollHeight;
-                while (body.children.length > 4) body.removeChild(body.firstChild);
-                i++;
-                setTimeout(typeNext, 260);
-            })();
-        }, 900 + idx * 900);
-    });
-})();
-
-
-// ===== 面板日志通道：提示直接打进对应窗格的操作日志 =====
-window.logToPanel = function(tag, html) {
-    var body = document.querySelector('.ftp-log-body[data-log="' + tag + '"]');
-    if (!body) return;
-    var d = new Date(), p2 = function(n) { return (n < 10 ? '0' : '') + n; };
-    var ts = '[' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) + '] ';
-    var line = document.createElement('div');
-    line.className = 'ftp-log-line';
-    line.innerHTML = '<span class="ftp-log-time">' + ts + '</span>' + html;
-    body.appendChild(line);
-    body.scrollTop = body.scrollHeight;
-    // 操作日志只保留最近 50 条,超出自动移除最旧的,防止面板无界增长
-    while (body.children.length > 4) body.removeChild(body.firstChild);
-};
-// 各功能模块的提示统一打进对应操作日志
 // 剪贴板统一工具：优先 navigator.clipboard，降级 execCommand
 window.__copyToClipboard = function(text, ok, fail) {
     function legacy() {
+        var active = document.activeElement;
         var ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); if (ok) ok(); } catch (e) { if (fail) fail(); }
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) {}
         document.body.removeChild(ta);
+        if (active && active.focus) active.focus();
+        if (copied) { if (ok) ok(); } else if (fail) fail();
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() { if (ok) ok(); }).catch(legacy);
     } else legacy();
 };
-window.__panelToast = function(tag, msg) {
-    var safe = String(msg).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    window.logToPanel(tag, safe);
+/* 原「操作日志」面板已移除，所有提示统一走全局 Toast，确保反馈不丢失 */
+window.__panelToast = function(tag, msg, dur) {
+    showToast(msg, dur);
 };
 
 // ===== Windows 激活小抄：命令一键复制 =====
